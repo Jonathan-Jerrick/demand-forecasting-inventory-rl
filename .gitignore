@@ -1,0 +1,23 @@
+# M5 competition data and large derived artifacts.
+# Download the M5 CSVs into data/raw_m5/ (see README). Nothing under data/ is tracked:
+# the raw files are the competition's to distribute, and the panel/forecast are rebuilt by the notebooks.
+data/
+
+# Assistant context file, not part of the deliverable.
+CLAUDE.md
+.claude/
+
+# macOS / editor cruft
+.DS_Store
+**/.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+.venv/
+venv/
+env/

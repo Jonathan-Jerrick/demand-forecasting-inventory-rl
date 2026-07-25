@@ -1,0 +1,15 @@
+# Pinned to the versions this project was built + verified on (mlenv, M3 Mac, CPU/MPS).
+# Reproducibility note: results are seed-fixed and reproduce on this stack; tiny (1e-14) drift
+# can occur across CPU thread counts / library builds. RL trains on CPU for exact reproducibility.
+
+numpy==2.4.6
+pandas==3.0.3
+pyarrow==24.0.0
+scikit-learn==1.9.0
+lightgbm==4.6.0
+xgboost==3.2.0
+optuna==4.9.0
+torch==2.12.0
+matplotlib==3.11.0
+seaborn==0.13.2
+scipy==1.17.1
