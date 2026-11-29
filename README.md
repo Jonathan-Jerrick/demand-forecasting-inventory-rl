@@ -49,6 +49,26 @@ byte-for-byte into notebooks 04, 05 and 06 (04 is the canonical copy and the one
 forecast). Notebooks 05 and 06 load the cache and use PyTorch only, never LightGBM, and they run in
 separate kernels so the two never share a process (an OpenMP clash segfaults on macOS otherwise).
 
+## Forecasting results
+
+Notebook 01 climbs a forecast-value-added ladder on a 1,500-series subset (1.86M daily rows), scored by
+WRMSSE on a 28-day holdout:
+
+| Model | WRMSSE |
+|---|---|
+| Naive | 1.319 |
+| Seasonal naive | 0.889 |
+| Croston/SBA | 0.907 |
+| Ridge | 0.649 |
+| XGBoost (tuned) | 0.517 |
+| LightGBM (tuned) | **0.513** |
+
+The tuned LightGBM wins, and a rolling-origin check (0.5130 and 0.5137 at two forecast origins) shows the
+ranking holds across time. Notebook 02 turns it into a per-item quantile forecaster at the 0.1, 0.25,
+0.5, 0.75 and 0.9 quantiles. Its 80% prediction interval covers 85.1% of actual demand with no crossing
+quantiles and a mean pinball loss of 0.623. Conformal calibration (CQR) on 42,000 held-out rows confirmed
+the interval needed no widening.
+
 ## What the twin is
 
 One distribution centre holding all 659 California items. Each simulated day the agent sets an order
@@ -67,7 +87,7 @@ Demand is real M5 replayed per item, and the state carries the item's out-of-sam
 Item size and lead time come from the product category (a real M5 field) and the item's price-rank
 within that category. They are fully deterministic, with no random numbers.
 
-## Results (full CA DC, 659 items)
+## Inventory results (full CA DC, 659 items)
 
 | Policy | Objective (90-day) | Fill |
 |---|---|---|
@@ -119,6 +139,27 @@ volume), so WRMSSE is a relative ranking here, not an M5-leaderboard figure.
 Reproducibility. Seeds are fixed and the results reproduce on this stack (the RL trains on CPU).
 Roughly 1e-14 drift can show up across library builds or thread counts. Dependencies are pinned in
 `requirements.txt`.
+
+## Repository layout
+
+```
+.
+├── README.md
+├── LICENSE                              MIT
+├── requirements.txt                     the pinned versions these results were produced on
+├── .gitignore                           keeps data/ out of the repo
+└── notebooks/
+    ├── 00_data_preprocessing.ipynb        writes data/panel.parquet and data/series_meta.parquet
+    ├── 01_baseline_forecasting.ipynb      writes data/series_scores.parquet
+    ├── 02_lightgbm_quantile.ipynb         writes data/lgbm_forecast.parquet
+    ├── 03_inventory_segmentation.ipynb    writes data/segments.parquet
+    ├── 04_inventory_digital_twin.ipynb    writes data/item_forecast_q.npz
+    ├── 05_rl_inventory_agent.ipynb        writes data/ppo_peritem.pt, rl_results, ablations and wh_cap_sweep (.parquet)
+    └── 06_order_policy_and_results.ipynb  writes data/replenishment_decisions.parquet
+```
+
+`data/` is not tracked. Put the three M5 CSVs (`calendar.csv`, `sell_prices.csv`,
+`sales_train_evaluation.csv`) in `data/raw_m5/`; the notebooks rebuild everything else in `data/`.
 
 ## Reproduce
 
