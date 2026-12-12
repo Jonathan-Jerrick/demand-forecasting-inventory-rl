@@ -13,6 +13,8 @@ On the full 659-item CA DC, a residual PPO agent beats a strong per-item base-st
 paired out-of-sample demand draws, and the agent wins all 40. It gets there by filling the scarce
 shelf more fully than the analytical rule does, since plain base-stock leaves usable space idle.
 
+![Policy comparison on all 659 California items](figures/policy_comparison.png)
+
 ## The idea
 
 A forecaster and an agent are two different models. The forecaster (LightGBM-quantile) is trained on
@@ -63,8 +65,8 @@ WRMSSE on a 28-day holdout:
 | XGBoost (tuned) | 0.517 |
 | LightGBM (tuned) | **0.513** |
 
-The tuned LightGBM wins, and a rolling-origin check (0.5130 and 0.5137 at two forecast origins) shows the
-ranking holds across time. Notebook 02 turns it into a per-item quantile forecaster at the 0.1, 0.25,
+The tuned LightGBM wins. A rolling-origin check retrains it at three forecast origins and scores
+0.5130, 0.5137 and 0.5477 (mean 0.525), well ahead of seasonal naive at every origin. Notebook 02 turns it into a per-item quantile forecaster at the 0.1, 0.25,
 0.5, 0.75 and 0.9 quantiles. Its 80% prediction interval covers 85.1% of actual demand with no crossing
 quantiles and a mean pinball loss of 0.623. Conformal calibration (CQR) on 42,000 held-out rows confirmed
 the interval needed no widening.
@@ -118,6 +120,39 @@ Forecast and reserve ablations. The edge survives flattening the forecast, and i
 emergency reserve is switched off, so the agent's advantage matters more under harder conditions, not
 less.
 
+## Figures
+
+Every chart below comes from the notebooks' own outputs or from the results they cache in `data/`.
+
+### Forecasting
+
+| | |
+|---|---|
+| ![Forecast ladder](figures/forecast_ladder.png) | ![Forecast value added per step](figures/forecast_value_added.png) |
+| WRMSSE for every model on the 28-day holdout. The tuned LightGBM is the most accurate. | Forecast value added: how much each step up the ladder improves on the one before it. Notebook 01. |
+| ![Rolling-origin check](figures/rolling_origin.png) | ![80% interval coverage](figures/interval_coverage.png) |
+| The tuned LightGBM at three forecast origins. Accuracy holds within a narrow band and stays far ahead of seasonal naive. | The 80% prediction interval covers 85.1% of actual demand, and it holds across all three product categories. |
+| ![Quantile calibration](figures/quantile_calibration.png) | ![Forecast band against real demand](figures/forecast_vs_demand_example.png) |
+| Calibration of each quantile. The low quantiles over-cover because 28% of item-days sell nothing and the 0.1 quantile is zero on 59% of them. Notebook 02. | One item's real daily demand against its out-of-sample median and p90 forecast, the two numbers the agent sees in its state. Notebook 04. |
+
+### Inventory
+
+| | |
+|---|---|
+| ![Cost against fill rate](figures/cost_vs_fill.png) | ![Edge sensitivity](figures/edge_sensitivity.png) |
+| Operating cost against fill rate. The agent is cheaper than base-stock and serves more demand. | The edge under every setting tested: shelf tightness, item size and lead-time assumptions, the service-penalty weight, and two ablations. These sweeps use lighter 100-iteration training. |
+| ![Training curve](figures/training_curve.png) | ![Inventory segments](figures/inventory_segments.png) |
+| The objective during PPO training, 200 iterations on CPU. | The four inventory segments by value and forecastability, which set each item's service target. Notebook 03. |
+
+### What the agent decided
+
+| | |
+|---|---|
+| ![Distribution of the agent's adjustments](figures/adjustment_distribution.png) | ![Adjustment against forecast uncertainty](figures/adjustment_vs_uncertainty.png) |
+| The agent raises the order-up-to level for 98% of items, by 2.7% on average. | The larger raises go to items whose demand is harder to forecast (r = 0.26). |
+| ![Adjustment by segment](figures/adjustment_by_segment.png) | |
+| Mean adjustment by segment. Strategic items get the most. Notebook 06. | |
+
 ## Honest scope and known limitations
 
 This is a methodology demonstration on M5, and the write-up names its limits directly.
@@ -148,6 +183,7 @@ Roughly 1e-14 drift can show up across library builds or thread counts. Dependen
 ├── LICENSE                              MIT
 ├── requirements.txt                     the pinned versions these results were produced on
 ├── .gitignore                           keeps data/ out of the repo
+├── figures/                             the charts shown above (PNG)
 └── notebooks/
     ├── 00_data_preprocessing.ipynb        writes data/panel.parquet and data/series_meta.parquet
     ├── 01_baseline_forecasting.ipynb      writes data/series_scores.parquet
