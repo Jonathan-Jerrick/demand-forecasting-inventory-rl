@@ -66,7 +66,8 @@ WRMSSE on a 28-day holdout:
 | LightGBM (tuned) | **0.513** |
 
 The tuned LightGBM wins. A rolling-origin check retrains it at three forecast origins and scores
-0.5130, 0.5137 and 0.5477 (mean 0.525), well ahead of seasonal naive at every origin. Notebook 02 turns it into a per-item quantile forecaster at the 0.1, 0.25,
+0.5130, 0.5137 and 0.5477 (mean 0.525). Only the LightGBM was re-scored at each origin; all three
+scores sit well below seasonal naive's single-holdout 0.889. Notebook 02 turns it into a per-item quantile forecaster at the 0.1, 0.25,
 0.5, 0.75 and 0.9 quantiles. Its 80% prediction interval covers 85.1% of actual demand with no crossing
 quantiles and a mean pinball loss of 0.623. Conformal calibration (CQR) on 42,000 held-out rows confirmed
 the interval needed no widening.
@@ -110,9 +111,10 @@ Warehouse tightness. Sweeping the cap shows the edge stays positive across setti
 the shelf binds harder. It only fades toward zero once the warehouse is loose enough that items stop
 competing.
 
-Size and lead time. Because those attributes are synthetic, the sweep re-derives them under different
-assumptions, including a random-noise variant. The edge survives all of them, so it does not hinge on
-how the attributes were fabricated.
+Item size. Because sizes are synthetic, the sweep re-derives them under different assumptions (all
+equal, and a random-noise variant). The edge survives all of them, so it does not hinge on how sizes
+were fabricated. Lead time stays at its category-based value in every variant, so the sweep does not
+test lead-time sensitivity.
 
 Cost weights. The edge holds across service-penalty settings rather than living at one calibration.
 
@@ -131,16 +133,16 @@ Every chart below comes from the notebooks' own outputs or from the results they
 | ![Forecast ladder](figures/forecast_ladder.png) | ![Forecast value added per step](figures/forecast_value_added.png) |
 | WRMSSE for every model on the 28-day holdout. The tuned LightGBM is the most accurate. | Forecast value added: how much each step up the ladder improves on the one before it. Notebook 01. |
 | ![Rolling-origin check](figures/rolling_origin.png) | ![80% interval coverage](figures/interval_coverage.png) |
-| The tuned LightGBM at three forecast origins. Accuracy holds within a narrow band and stays far ahead of seasonal naive. | The 80% prediction interval covers 85.1% of actual demand, and it holds across all three product categories. |
+| The tuned LightGBM at three forecast origins (0.513 to 0.548). Seasonal naive was scored only on the single holdout, shown as the dashed line. | The 80% prediction interval covers 85.1% of actual demand, and it holds across all three product categories. |
 | ![Quantile calibration](figures/quantile_calibration.png) | ![Forecast band against real demand](figures/forecast_vs_demand_example.png) |
-| Calibration of each quantile. The low quantiles over-cover because 28% of item-days sell nothing and the 0.1 quantile is zero on 59% of them. Notebook 02. | One item's real daily demand against its out-of-sample median and p90 forecast, the two numbers the agent sees in its state. Notebook 04. |
+| Calibration of each quantile. The low quantiles over-cover because 28% of item-days sell nothing and the 0.1 quantile is zero on 59% of them. Notebook 02. | One item's real daily demand against its out-of-sample daily median and p90 forecast. The agent's state uses these summed over the review window. Notebook 04. |
 
 ### Inventory
 
 | | |
 |---|---|
 | ![Cost against fill rate](figures/cost_vs_fill.png) | ![Edge sensitivity](figures/edge_sensitivity.png) |
-| Operating cost against fill rate. The agent is cheaper than base-stock and serves more demand. | The edge under every setting tested: shelf tightness, item size and lead-time assumptions, the service-penalty weight, and two ablations. These sweeps use lighter 100-iteration training. |
+| Operating cost against fill rate. The agent is cheaper than base-stock and serves more demand. | The edge under every setting tested: shelf tightness, item size (lead time held fixed), the service-penalty weight, and two ablations. The sweeps use 100 training iterations and the ablations 140, below the 200 of the headline run. |
 | ![Training curve](figures/training_curve.png) | ![Inventory segments](figures/inventory_segments.png) |
 | The objective during PPO training, 200 iterations on CPU. | The four inventory segments by value and forecastability, which set each item's service target. Notebook 03. |
 
@@ -158,7 +160,7 @@ Every chart below comes from the notebooks' own outputs or from the results they
 This is a methodology demonstration on M5, and the write-up names its limits directly.
 
 The physical attributes are synthetic. M5 has no size, lead-time, or supplier data, so those come from
-category and price-rank. The size/lead sweep measures how sensitive the edge is to them, but the honest
+category and price-rank. The size sweep measures how sensitive the edge is to item size (lead time is not varied), but the honest
 claim is that the method generalizes, not that these are production numbers.
 
 The costs and the cap are chosen. The service penalty, holding and stockout costs, and the shelf
